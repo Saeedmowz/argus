@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Argus — Network Intrusion Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="eye" width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <ellipse cx="10" cy="10" rx="8.5" ry="5" stroke="currentColor" stroke-width="1.4"/>
+      <circle cx="10" cy="10" r="2.4" fill="currentColor"/>
+    </svg>
+    <span class="brand-name">Argus</span>
+    <span class="brand-divider">/</span>
+    <span class="brand-sub">Network Intrusion Detection</span>
+  </div>
+  <div class="topbar-right">
+    <span class="mode-indicator mode-{{ mode }}">
+      <span class="mode-dot"></span>{{ mode }}
+    </span>
+    <span class="packet-counter">
+      <span id="stat-packets">0</span> packets analyzed
+    </span>
+  </div>
+</header>
+
+<main class="layout">
+
+  <section class="severity-strip">
+    <div class="strip-item">
+      <span class="strip-value" id="stat-total">0</span>
+      <span class="strip-label">total alerts</span>
+    </div>
+    <div class="strip-divider"></div>
+    <div class="strip-item sev-critical">
+      <span class="strip-value" id="stat-critical">0</span>
+      <span class="strip-label">critical</span>
+    </div>
+    <div class="strip-item sev-high">
+      <span class="strip-value" id="stat-high">0</span>
+      <span class="strip-label">high</span>
+    </div>
+    <div class="strip-item sev-medium">
+      <span class="strip-value" id="stat-medium">0</span>
+      <span class="strip-label">medium</span>
+    </div>
+    <div class="strip-item sev-low">
+      <span class="strip-value" id="stat-low">0</span>
+      <span class="strip-label">low</span>
+    </div>
+    <div class="strip-divider"></div>
+    <div class="strip-item">
+      <span class="live-dot" id="live-indicator"></span>
+      <span class="strip-label">live</span>
+    </div>
+  </section>
+
+  <section class="charts-row">
+    <div class="chart-panel timeline-panel">
+      <div class="chart-panel-header">
+        <h2>Alert activity</h2>
+        <span class="chart-panel-sub">last 60s</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="timeline-chart"></canvas>
+      </div>
+    </div>
+    <div class="chart-panel breakdown-panel">
+      <div class="chart-panel-header">
+        <h2>Severity breakdown</h2>
+      </div>
+      <div class="chart-canvas-wrap chart-canvas-wrap-donut">
+        <canvas id="severity-chart"></canvas>
+      </div>
+      <ul class="chart-legend" id="severity-legend"></ul>
+    </div>
+  </section>
+
+  <section class="filter-row" id="filter-row">
+    <button class="filter-btn is-active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="critical">Critical</button>
+    <button class="filter-btn" data-filter="high">High</button>
+    <button class="filter-btn" data-filter="medium">Medium</button>
+    <button class="filter-btn" data-filter="low">Low</button>
+  </section>
+
+  <section class="log-panel">
+    <div class="log-header">
+      <span class="col-time">Time</span>
+      <span class="col-severity">Severity</span>
+      <span class="col-detector">Detector</span>
+      <span class="col-message">Detail</span>
+    </div>
+    <div class="log-body" id="alert-list">
+      <p class="empty-state">No alerts yet — listening for suspicious traffic patterns.</p>
+    </div>
+  </section>
+
+</main>
+
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

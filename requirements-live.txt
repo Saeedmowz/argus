@@ -1,0 +1,2 @@
+# Optional — only needed for `argus run --live` / `argus dashboard --live`
+scapy>=2.5.0
