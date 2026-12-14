@@ -67,6 +67,7 @@ def test_arp_detector_normalizes_mac_and_detects_change():
     alert = detector.process(arp(3, mac="de:ad:be:ef:00:01"))
     assert alert.category == "arp_spoof"
     assert alert.details["old_mac"] == "AA:BB:CC:DD:EE:FF"
+    assert alert.details["binding_age_seconds"] == 2
 
 
 def test_arp_binding_expires_and_can_be_relearned():
