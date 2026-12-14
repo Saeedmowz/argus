@@ -71,7 +71,7 @@ function renderAlert(alert){
   const empty=alertList.querySelector(".empty-state"); if(empty) empty.remove();
   const row=document.createElement("div");
   const severity=SEVERITIES.includes(alert.severity)?alert.severity:"low";
-  row.className=`log-row sev-${severity}`; row.dataset.severity=severity;
+  row.className=`log-row sev-${severity}`; row.dataset.severity=severity; row.dataset.alertId=String(alert.id);
   row.append(
     makeCell("col-time",formatTime(alert.timestamp)),
     makeCell("col-severity",severity),
