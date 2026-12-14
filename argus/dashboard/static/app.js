@@ -67,11 +67,11 @@ function makeCell(className,value){
 }
 function renderAlert(alert){
   if (!alert || !Number.isFinite(Number(alert.id)) || loadedAlertIds.has(alert.id)) return;
-  loadedAlertIds.add(alert.id);
+  const alertId=String(alert.id); loadedAlertIds.add(alertId);
   const empty=alertList.querySelector(".empty-state"); if(empty) empty.remove();
   const row=document.createElement("div");
   const severity=SEVERITIES.includes(alert.severity)?alert.severity:"low";
-  row.className=`log-row sev-${severity}`; row.dataset.severity=severity; row.dataset.alertId=String(alert.id);
+  row.className=`log-row sev-${severity}`; row.dataset.severity=severity; row.dataset.alertId=alertId;
   row.append(
     makeCell("col-time",formatTime(alert.timestamp)),
     makeCell("col-severity",severity),
