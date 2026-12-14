@@ -42,3 +42,18 @@ def test_engine_rejects_non_packet_input():
     engine = DetectionEngine(AlertManager())
     with pytest.raises(TypeError):
         engine.feed({"protocol": "TCP"})
+
+
+def test_engine_triggers_detector_alert():
+    manager = AlertManager(cooldown_seconds=0.0)
+    engine = DetectionEngine(manager)
+    for i in range(60):
+        engine.feed(PacketEvent(
+            timestamp=1000.0 + i * 0.01,
+            protocol="TCP",
+            src_ip="9.9.9.9",
+            dst_ip="10.0.0.1",
+            dst_port=80,
+            flags="S",
+        ))
+    assert manager.stats()["total_alerts"] >= 1
