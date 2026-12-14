@@ -1,58 +1,81 @@
-"""
-Flask web dashboard for Argus.
-
-Serves a live view of alerts and traffic stats. Alerts stream to the
-browser via Server-Sent Events (SSE), so the page updates in real time
-with no polling/refresh needed.
-"""
-
+"""Flask dashboard API and Server-Sent Events stream."""
 import json
+import logging
 import queue
 import threading
-import time
-
 from flask import Flask, Response, jsonify, render_template
-
 from ..alerts import AlertManager
 from ..engine import DetectionEngine
-from ..models import PacketEvent
 
+logger = logging.getLogger(__name__)
+_STREAM_QUEUE_SIZE = 256
 
 def create_app(mode: str = "demo", speed: float = 1.0, iface: str = None) -> Flask:
+    if mode not in {"demo", "live"}:
+        raise ValueError("mode must be 'demo' or 'live'")
+    if speed <= 0:
+        raise ValueError("speed must be greater than zero")
     app = Flask(__name__)
-
     alert_manager = AlertManager()
     engine = DetectionEngine(alert_manager)
-    subscriber_queues: list = []
-    queues_lock = threading.Lock()
+    subscribers = set()
+    subscribers_lock = threading.Lock()
+    worker_state = {"status": "starting", "error": None}
 
     def broadcast(alert):
         payload = json.dumps(alert.to_dict())
-        with queues_lock:
-            for q in subscriber_queues:
-                q.put(payload)
+        with subscribers_lock:
+            clients = tuple(subscribers)
+        for client in clients:
+            try:
+                client.put_nowait(payload)
+            except queue.Full:
+                try:
+                    client.get_nowait()
+                except queue.Empty:
+                    pass
+                try:
+                    client.put_nowait(payload)
+                except queue.Full:
+                    logger.warning("Dropping event for a saturated dashboard client")
 
     alert_manager.subscribe(broadcast)
 
-    def run_demo():
-        from .. import simulator
+    def run_worker():
+        try:
+            worker_state["status"] = "running"
+            if mode == "live":
+                from .. import sniffer
+                sniffer.start_capture(engine.feed, iface=iface)
+            else:
+                from .. import simulator
+                for event in simulator.generate(speed=speed):
+                    engine.feed(event)
+        except Exception as exc:
+            worker_state["status"] = "error"
+            worker_state["error"] = str(exc)
+            logger.exception("Argus traffic worker stopped unexpectedly")
+        else:
+            worker_state["status"] = "stopped"
 
-        for event in simulator.generate(speed=speed):
-            engine.feed(event)
+    threading.Thread(target=run_worker, name="argus-traffic-worker", daemon=True).start()
 
-    def run_live():
-        from .. import sniffer
-
-        sniffer.start_capture(engine.feed, iface=iface)
-
-    worker = threading.Thread(
-        target=run_live if mode == "live" else run_demo, daemon=True
-    )
-    worker.start()
+    @app.after_request
+    def security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("Cache-Control", "no-store")
+        return response
 
     @app.route("/")
     def index():
         return render_template("index.html", mode=mode)
+
+    @app.route("/health")
+    def health():
+        status = worker_state["status"]
+        return jsonify({"status": status, "mode": mode}), (503 if status == "error" else 200)
 
     @app.route("/api/alerts")
     def api_alerts():
@@ -60,31 +83,26 @@ def create_app(mode: str = "demo", speed: float = 1.0, iface: str = None) -> Fla
 
     @app.route("/api/stats")
     def api_stats():
-        stats = alert_manager.stats()
-        stats["packets_processed"] = engine.packets_processed
-        stats["mode"] = mode
-        return jsonify(stats)
+        result = alert_manager.stats()
+        result.update({"packets_processed": engine.packets_processed, "mode": mode})
+        return jsonify(result)
 
     @app.route("/api/stream")
     def api_stream():
         def event_stream():
-            q = queue.Queue()
-            with queues_lock:
-                subscriber_queues.append(q)
+            client = queue.Queue(maxsize=_STREAM_QUEUE_SIZE)
+            with subscribers_lock:
+                subscribers.add(client)
             try:
-                # Send a heartbeat comment immediately so the connection opens
-                yield ": connected\n\n"
+                yield "retry: 3000\n: connected\n\n"
                 while True:
                     try:
-                        payload = q.get(timeout=15)
-                        yield f"data: {payload}\n\n"
+                        yield f"data: {client.get(timeout=15)}\n\n"
                     except queue.Empty:
                         yield ": heartbeat\n\n"
             finally:
-                with queues_lock:
-                    if q in subscriber_queues:
-                        subscriber_queues.remove(q)
-
-        return Response(event_stream(), mimetype="text/event-stream")
-
+                with subscribers_lock:
+                    subscribers.discard(client)
+        return Response(event_stream(), mimetype="text/event-stream",
+                        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
     return app
