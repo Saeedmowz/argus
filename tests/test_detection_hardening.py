@@ -66,7 +66,7 @@ def test_arp_detector_normalizes_mac_and_detects_change():
     assert detector.process(arp(2, mac="aa:bb:cc:dd:ee:ff")) is None
     alert = detector.process(arp(3, mac="de:ad:be:ef:00:01"))
     assert alert.category == "arp_spoof"
-    assert alert.details["old_mac"] == "aa:bb:cc:dd:ee:ff"
+    assert alert.details["old_mac"] == "AA:BB:CC:DD:EE:FF"
 
 
 def test_arp_binding_expires_and_can_be_relearned():
