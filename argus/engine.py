@@ -14,9 +14,9 @@ class DetectionEngine:
 
     _DEFAULT_DETECTORS = {
         "port_scan": PortScanDetector,
-        "host_scan": HostScanDetector,
         "syn_flood": SynFloodDetector,
         "arp_spoof": ArpSpoofDetector,
+        "host_scan": HostScanDetector,
     }
 
     def __init__(self, alert_manager: AlertManager, detectors: list = None,
