@@ -94,12 +94,12 @@ def create_app(mode: str = "demo", speed: float = 1.0, iface: str = None) -> Fla
             with subscribers_lock:
                 subscribers.add(client)
             try:
-                yield "retry: 3000\\n: connected\\n\\n"
+                yield "retry: 3000\n: connected\n\n"
                 while True:
                     try:
-                        yield f"data: {client.get(timeout=15)}\\n\\n"
+                        yield f"data: {client.get(timeout=15)}\n\n"
                     except queue.Empty:
-                        yield ": heartbeat\\n\\n"
+                        yield ": heartbeat\n\n"
             finally:
                 with subscribers_lock:
                     subscribers.discard(client)
