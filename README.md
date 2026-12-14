@@ -18,9 +18,9 @@ Argus observes packet metadata, evaluates it against lightweight detection rules
 |---|---|---|
 | Port scan | One source sends TCP SYN packets to many distinct ports on one destination | 15 ports / 5 seconds |
 | SYN burst | A destination receives an unusually high volume of TCP SYN packets | 40 SYNs / 3 seconds |
-| ARP mapping change | A previously observed IP-to-MAC mapping changes | First changed mapping |
+| ARP mapping change | A previously observed IP-to-MAC mapping changes before its baseline expires | First changed mapping |
 
-These are **heuristic indicators**, not proof of compromise. For example, legitimate network changes can trigger an ARP mapping alert, and the SYN detector measures SYN volume rather than validating completed TCP handshakes. Tune thresholds and correlate alerts with other telemetry before taking action.
+These are **heuristic indicators**, not proof of compromise. For example, legitimate network changes can trigger an ARP mapping alert, and the SYN detector measures SYN volume rather than validating completed TCP handshakes. Correlate alerts with other telemetry before taking action. Detector state is bounded: port-scan tracking retains at most 10,000 source/target flows, SYN tracking at most 4,096 targets, and ARP tracking at most 8,192 IP bindings. ARP baselines expire after one hour by default.
 
 ## Highlights
 
@@ -31,6 +31,7 @@ These are **heuristic indicators**, not proof of compromise. For example, legiti
 - Flask dashboard with alert history, severity statistics and Server-Sent Events.
 - Bounded per-client stream queues so a slow browser cannot stall packet capture.
 - Safe DOM rendering for packet-derived alert text.
+- Configurable detector thresholds, time windows, ARP baseline lifetime and state budgets through the Python API.
 - Automated tests that run without raw-socket privileges or a live network.
 
 ## Screenshots
@@ -122,6 +123,26 @@ argus dashboard [--live] [--iface IFACE] [--speed SPEED] [--host HOST] [--port P
 ```
 
 The dashboard binds to `127.0.0.1` by default. Binding to a non-loopback address exposes the dashboard on that network. The dashboard does not provide user authentication or TLS; do not expose it directly to an untrusted network. Use a properly secured reverse proxy and access controls if you need remote access.
+
+## Tune detection thresholds
+
+The detector classes accept explicit thresholds and memory budgets. You can pass those settings into the engine without changing detector code:
+
+\`\`\`python
+from argus.alerts import AlertManager
+from argus.engine import DetectionEngine
+
+engine = DetectionEngine(
+    AlertManager(),
+    detector_options={
+        "port_scan": {"port_threshold": 20, "window_seconds": 8, "max_tracked_flows": 5000},
+        "syn_flood": {"syn_threshold": 60, "window_seconds": 4, "max_tracked_targets": 2048},
+        "arp_spoof": {"binding_ttl_seconds": 1800, "max_bindings": 4096},
+    },
+)
+\`\`\`
+
+Use lower thresholds for sensitive lab demonstrations and tune upward only after observing normal traffic. Larger windows can increase false positives; memory limits intentionally evict the least-recently-used tracked flow or target when capacity is reached.
 
 ## API
 
