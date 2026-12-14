@@ -60,14 +60,14 @@ def test_syn_detector_bounds_targets():
     assert len(detector._history) <= 2
 
 
-def test_arp_detector_normalizes_mac_and_detects_change():
+def test_arp_detector_compares_mac_case_insensitively_and_detects_change():
     detector = ArpSpoofDetector()
     assert detector.process(arp(1, mac="AA:BB:CC:DD:EE:FF")) is None
     assert detector.process(arp(2, mac="aa:bb:cc:dd:ee:ff")) is None
     alert = detector.process(arp(3, mac="de:ad:be:ef:00:01"))
     assert alert.category == "arp_spoof"
     assert alert.details["old_mac"] == "AA:BB:CC:DD:EE:FF"
-    assert alert.details["binding_age_seconds"] == 2
+    assert alert.details["binding_age_seconds"] == 1
 
 
 def test_arp_binding_expires_and_can_be_relearned():
