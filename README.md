@@ -2,7 +2,7 @@
 
 **A Python network intrusion detection system for learning, lab validation and traffic visibility.**
 
-Argus observes packet metadata, evaluates it against lightweight detection rules, and streams findings to a terminal or browser dashboard. A deterministic-free synthetic traffic mode makes the complete workflow easy to demonstrate without privileged packet capture.
+Argus observes packet metadata, evaluates it against lightweight detection rules, and streams findings to a terminal or browser dashboard. A deterministic synthetic traffic mode makes the complete workflow easy to demonstrate without privileged packet capture.
 
 <p align="center">
   <img src="screenshots/dashboard-demo-alerts.png" alt="Argus dashboard showing simulated network security alerts" width="900">
@@ -17,7 +17,8 @@ Argus observes packet metadata, evaluates it against lightweight detection rules
 | Detection | Signal | Default threshold |
 |---|---|---|
 | Port scan | One source sends TCP SYN packets to many distinct ports on one destination | 15 ports / 5 seconds |
-| Host sweep | One source sends TCP SYN packets to many distinct hosts on the same destination port | 10 hosts / 5 seconds |\n| SYN burst | A destination receives an unusually high volume of TCP SYN packets | 40 SYNs / 3 seconds |
+| Host sweep | One source sends TCP SYN packets to many distinct hosts on the same destination port | 10 hosts / 5 seconds |
+| SYN burst | A destination receives an unusually high volume of TCP SYN packets | 40 SYNs / 3 seconds |
 | ARP mapping change | A previously observed IP-to-MAC mapping changes before its baseline expires | First changed mapping |
 
 These are **heuristic indicators**, not proof of compromise. For example, legitimate network changes can trigger an ARP mapping alert, and the SYN detector measures SYN volume rather than validating completed TCP handshakes. Correlate alerts with other telemetry before taking action. Detector state is bounded: port-scan and host-sweep tracking each retain at most 10,000 flows, SYN tracking at most 4,096 targets, and ARP tracking at most 8,192 IP bindings. ARP baselines expire after one hour by default.
@@ -135,7 +136,8 @@ from argus.engine import DetectionEngine
 engine = DetectionEngine(
     AlertManager(),
     detector_options={
-        "port_scan": {"port_threshold": 20, "window_seconds": 8, "max_tracked_flows": 5000},\n        "host_scan": {"host_threshold": 12, "window_seconds": 6, "max_tracked_flows": 5000},
+        "port_scan": {"port_threshold": 20, "window_seconds": 8, "max_tracked_flows": 5000},
+        "host_scan": {"host_threshold": 12, "window_seconds": 6, "max_tracked_flows": 5000},
         "syn_flood": {"syn_threshold": 60, "window_seconds": 4, "max_tracked_targets": 2048},
         "arp_spoof": {"binding_ttl_seconds": 1800, "max_bindings": 4096},
     },
