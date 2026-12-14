@@ -21,6 +21,7 @@ setup(
     ],
     extras_require={
         "live": ["scapy>=2.5.0"],
+        "test": ["pytest>=8.0.0"],
     },
     entry_points={
         "console_scripts": [
