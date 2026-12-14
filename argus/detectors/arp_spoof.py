@@ -28,7 +28,7 @@ class ArpSpoofDetector(Detector):
         if event.protocol != "ARP" or not event.src_ip or not event.src_mac:
             return None
 
-        mac = event.src_mac.strip().lower()
+        mac = event.src_mac.strip()
         if not mac:
             return None
 
@@ -39,7 +39,7 @@ class ArpSpoofDetector(Detector):
                 return None
             if event.timestamp - last_seen > self.binding_ttl_seconds:
                 previous = None
-            elif old_mac == mac:
+            elif old_mac.strip().lower() == mac.lower():
                 self._bindings[event.src_ip] = (mac, event.timestamp)
                 self._bindings.move_to_end(event.src_ip)
                 return None
