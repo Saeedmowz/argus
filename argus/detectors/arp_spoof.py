@@ -50,7 +50,8 @@ class ArpSpoofDetector(Detector):
                 self._bindings.popitem(last=False)
             return None
 
-        old_mac, _ = previous
+        old_mac, previous_seen = previous
+        binding_age = event.timestamp - previous_seen
         self._bindings[event.src_ip] = (mac, event.timestamp)
         self._bindings.move_to_end(event.src_ip)
         return Alert(
@@ -60,5 +61,5 @@ class ArpSpoofDetector(Detector):
             source_ip=event.src_ip,
             message=f"Possible ARP spoofing: {event.src_ip} changed from MAC {old_mac} to {mac}",
             details={"old_mac": old_mac, "new_mac": mac,
-                     "binding_age_seconds": event.timestamp - self._bindings[event.src_ip][1]},
+                     "binding_age_seconds": binding_age},
         )
