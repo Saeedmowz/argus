@@ -4,7 +4,7 @@ setup(
     name="argus-ids",
     version="1.0.0",
     description="A network intrusion detection system with live packet analysis, "
-    "a detection engine (port scan / SYN flood / ARP spoof), and a real-time web dashboard.",
+    "a detection engine (port scan / host sweep / SYN burst / ARP mapping changes), and a real-time web dashboard.",
     packages=find_packages(exclude=["tests"]),
     include_package_data=True,
     package_data={
