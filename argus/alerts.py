@@ -1,6 +1,7 @@
 """Thread-safe alert lifecycle management: history, cooldowns and listeners."""
 import json
 import logging
+import math
 from collections import deque
 from pathlib import Path
 from threading import RLock
@@ -14,8 +15,8 @@ class AlertManager:
     def __init__(self, max_history: int = 500, cooldown_seconds: float = 10.0):
         if isinstance(max_history, bool) or not isinstance(max_history, int) or max_history < 1:
             raise ValueError("max_history must be a positive integer")
-        if cooldown_seconds < 0:
-            raise ValueError("cooldown_seconds must be non-negative")
+        if not isinstance(cooldown_seconds, (int, float)) or not math.isfinite(cooldown_seconds) or cooldown_seconds < 0:
+            raise ValueError("cooldown_seconds must be a finite non-negative number")
         self._alerts = deque(maxlen=max_history)
         self._lock = RLock()
         self._cooldown_seconds = float(cooldown_seconds)
@@ -38,7 +39,7 @@ class AlertManager:
         now = alert.timestamp
         with self._lock:
             last = self._last_seen.get(key)
-            if last is not None and 0 <= now - last < self._cooldown_seconds:
+            if last is not None and now - last < self._cooldown_seconds:
                 return None
             self._last_seen[key] = now
             self._alerts.append(alert)
