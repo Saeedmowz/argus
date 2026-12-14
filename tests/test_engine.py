@@ -25,7 +25,8 @@ def test_engine_applies_detector_options():
         "syn_flood": {"syn_threshold": 3},
     })
     assert engine.detectors[0].port_threshold == 2
-    assert engine.detectors[1].syn_threshold == 3
+    syn_detector = next(detector for detector in engine.detectors if detector.name == "syn_flood")
+    assert syn_detector.syn_threshold == 3
 
 
 def test_engine_rejects_unknown_detector_configuration():
