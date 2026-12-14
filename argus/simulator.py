@@ -61,6 +61,25 @@ def _port_scan_burst(now: float, attacker: str, target: str) -> list:
     ]
 
 
+
+def _host_scan_burst(now: float, attacker: str) -> list:
+    """Simulate a TCP SYN sweep across many hosts on one service port."""
+    targets = [f"192.168.1.{host}" for host in random.sample(range(2, 255), k=18)]
+    return [
+        PacketEvent(
+            timestamp=now + i * 0.05,
+            protocol="TCP",
+            src_ip=attacker,
+            dst_ip=target,
+            src_port=random.randint(40000, 60000),
+            dst_port=22,
+            flags="S",
+            length=60,
+        )
+        for i, target in enumerate(targets)
+    ]
+
+
 def _syn_flood_burst(now: float, target: str) -> list:
     return [
         PacketEvent(
@@ -100,11 +119,15 @@ def generate(speed: float = 1.0) -> Iterator[PacketEvent]:
         tick += 1
 
         if tick % random.randint(15, 25) == 0:
-            scenario = random.choice(["port_scan", "syn_flood", "arp_spoof"])
+            scenario = random.choice(["port_scan", "host_scan", "syn_flood", "arp_spoof"])
             if scenario == "port_scan":
                 attacker = f"203.0.113.{random.randint(2, 254)}"
                 target = random.choice(LAN_HOSTS)
                 for evt in _port_scan_burst(now, attacker, target):
+                    yield evt
+            elif scenario == "host_scan":
+                attacker = f"203.0.113.{random.randint(2, 254)}"
+                for evt in _host_scan_burst(now, attacker):
                     yield evt
             elif scenario == "syn_flood":
                 target = random.choice(LAN_HOSTS)
