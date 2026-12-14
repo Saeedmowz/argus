@@ -128,7 +128,7 @@ The dashboard binds to `127.0.0.1` by default. Binding to a non-loopback address
 
 The detector classes accept explicit thresholds and memory budgets. You can pass those settings into the engine without changing detector code:
 
-\`\`\`python
+```python
 from argus.alerts import AlertManager
 from argus.engine import DetectionEngine
 
@@ -140,7 +140,7 @@ engine = DetectionEngine(
         "arp_spoof": {"binding_ttl_seconds": 1800, "max_bindings": 4096},
     },
 )
-\`\`\`
+```
 
 Use lower thresholds for sensitive lab demonstrations and tune upward only after observing normal traffic. Larger windows can increase false positives; memory limits intentionally evict the least-recently-used tracked flow or target when capacity is reached.
 
