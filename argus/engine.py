@@ -1,6 +1,6 @@
 """Packet dispatch and detector orchestration."""
 from .alerts import AlertManager
-from .detectors import ArpSpoofDetector, PortScanDetector, SynFloodDetector
+from .detectors import ArpSpoofDetector, HostScanDetector, PortScanDetector, SynFloodDetector
 from .models import PacketEvent
 
 
@@ -14,6 +14,7 @@ class DetectionEngine:
 
     _DEFAULT_DETECTORS = {
         "port_scan": PortScanDetector,
+        "host_scan": HostScanDetector,
         "syn_flood": SynFloodDetector,
         "arp_spoof": ArpSpoofDetector,
     }
